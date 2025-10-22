@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Bate-papo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #e5ddd5;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .chat-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        #messages1, #messages2 {
+            height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            border-radius: 12px;
+            background: #f0f0f0;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px 0;
+            max-width: 70%;
+            word-wrap: break-word;
+            font-size: 16px;
+        }
+
+        .me {
+            background: #dcf8c6;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .other {
+            background: #fff;
+            margin-right: auto;
+            text-align: left;
+        }
+
+        input {
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            width: calc(100% - 20px);
+            box-sizing: border-box;
+            margin-bottom: 5px;
+        }
+
+        button {
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<!--    Bate-papo do Usuário 1 -->
+<div class="chat-container">
+    <h2>Usuário 1</h2>
+    <input id="from1" placeholder="Nome Usuário 1" value="Usuário 1" />
+    <div id="messages1"></div>
+    <input id="message1" placeholder="Digite sua mensagem" />
+    <button onclick="send(1)">Enviar</button>
+</div>
+
+<!-- Bate-papo do Usuário 2 -->
+<div class="chat-container">
+    <h2>Usuário 2</h2>
+    <input id="from2" placeholder="Nome Usuário 2" value="Usuário 2" />
+    <div id="messages2"></div>
+    <input id="message2" placeholder="Digite sua mensagem" />
+    <button onclick="send(2)">Enviar</button>
+</div>
+
+<script>
+    let socket = new WebSocket("ws://localhost:8080/chat");
+
+    socket.onmessage = function(event) {
+        let msg = JSON.parse(event.data);
+
+        // Cria a bolha de mensagem
+        function createMessageElement(from, text, userId) {
+            let div = document.createElement("div");
+            div.className = "message";
+
+            // Definir se é "me" ou "other"
+            let userName = document.getElementById(`from${userId}`).value;
+            if(from === userName) {
+                div.classList.add("me");
+            } else {
+                div.classList.add("other");
+            }
+
+            div.textContent = from + ": " + text;
+            return div;
+        }
+
+        // Adiciona em ambos os chats
+        let msg1 = createMessageElement(msg.from, msg.text, 1);
+        document.getElementById("messages1").appendChild(msg1);
+        document.getElementById("messages1").scrollTop = document.getElementById("messages1").scrollHeight;
+
+        let msg2 = createMessageElement(msg.from, msg.text, 2);
+        document.getElementById("messages2").appendChild(msg2);
+        document.getElementById("messages2").scrollTop = document.getElementById("messages2").scrollHeight;
+    };
+
+    function send(userId) {
+        let from = document.getElementById(`from${userId}`).value;
+        let text = document.getElementById(`message${userId}`).value.trim();
+        if(!from || !text) return;
+
+        let msg = { from, text };
+        socket.send(JSON.stringify(msg));
+        document.getElementById(`message${userId}`).value = "";
+    }
+</script>
+
+</body>
+</html>
